@@ -2,7 +2,8 @@
     "homepage": "https://github.com/jeandudey/rules_menhir",
     "maintainers": [],
     "versions": [
-        "2024.07.15.beta.1.framac.1"
+        "2024.07.15.beta.1.framac.1",
+        "2024.07.15.beta.1.framac.2"
     ],
     "yanked_versions": {}
 }

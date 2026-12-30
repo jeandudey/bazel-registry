@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Writes the registry entries for the patched OBazl modules.
 
-Run it after committing to a fork, bumping SUFFIX if the previous version has
-already been published:
+Each fork carries its own version, such as 3.0.0.framac.2, in MODULE.bazel.
+Once a version is published, bump it (and the dependencies on it) before
+publishing new commits. Then run:
 
     python3 tools/generate.py --checkouts ~/dev/obazl
 
@@ -21,7 +22,6 @@ import re
 import subprocess
 import urllib.request
 
-SUFFIX = "framac.1"
 FORKS = "https://github.com/jeandudey/{}.git"
 UPSTREAM_REGISTRY = "https://raw.githubusercontent.com/obazl/registry/main"
 
@@ -52,28 +52,16 @@ def integrity(data):
     return "sha256-" + base64.b64encode(hashlib.sha256(data).digest()).decode()
 
 
-def upstream_version(module_bazel):
+def module_version(module_bazel):
     return re.search(r'\bversion\s*=\s*"([^"]+)"', module_bazel).group(1)
 
 
-def suffixed(module_bazel, versions):
-    """Gives the module, and its dependencies on patched modules, our versions."""
-    module_call = re.compile(r"\bmodule\s*\(.*?\)", re.S)
-    name = re.search(r'name\s*=\s*"([^"]+)"', module_call.search(module_bazel).group(0)).group(1)
-    module_bazel = module_call.sub(
-        lambda m: re.sub(r'(\bversion\s*=\s*)"[^"]+"', rf'\g<1>"{versions[name]}"', m.group(0)),
-        module_bazel,
-        count=1,
-    )
-
-    def dependency(match):
-        call = match.group(0)
+def check_dependencies(name, module_bazel, versions):
+    """The forks must depend on each other's current versions."""
+    for call in re.findall(r"\bbazel_dep\s*\(.*?\)", module_bazel, re.S):
         dep = re.search(r'name\s*=\s*"([^"]+)"', call).group(1)
-        if dep not in versions:
-            return call
-        return re.sub(r'(\bversion\s*=\s*)"[^"]+"', rf'\g<1>"{versions[dep]}"', call)
-
-    return re.sub(r"\bbazel_dep\s*\(.*?\)", dependency, module_bazel, flags=re.S)
+        if dep in versions and module_version(call) != versions[dep]:
+            raise SystemExit(f"{name} depends on {dep} {module_version(call)}, not {versions[dep]}")
 
 
 def write_json(path, value):
@@ -112,10 +100,13 @@ def main():
 
     repos = {n: args.checkouts.expanduser().resolve() / n for n in FORKED + PATCHED}
     for name, repo in repos.items():
-        if git(repo, "status", "--porcelain"):
+        # Lock files are rewritten by any Bazel run and are not published.
+        if git(repo, "status", "--porcelain", "--", ".", ":(exclude)MODULE.bazel.lock"):
             raise SystemExit(f"{repo} has uncommitted changes")
     sources = {n: (r / "MODULE.bazel").read_text() for n, r in repos.items()}
-    versions = {n: f"{upstream_version(s)}.{SUFFIX}" for n, s in sources.items()}
+    versions = {n: module_version(s) for n, s in sources.items()}
+    for name, module_bazel in sources.items():
+        check_dependencies(name, module_bazel, versions)
 
     args.out.mkdir(parents=True, exist_ok=True)
     write_json(args.out / "bazel_registry.json", {"mirrors": []})
@@ -123,7 +114,7 @@ def main():
     for name in FORKED:
         repo = repos[name]
         write_module(
-            args.out, name, versions[name], suffixed(sources[name], versions),
+            args.out, name, versions[name], sources[name],
             {
                 "type": "git_repository",
                 "remote": repo.as_uri() if args.local else FORKS.format(name),
@@ -134,7 +125,7 @@ def main():
 
     for name in PATCHED:
         repo = repos[name]
-        base = upstream_version(sources[name])
+        base = versions[name].split(".framac.")[0]
         upstream = f"{UPSTREAM_REGISTRY}/modules/{name}/{base}"
         source = json.loads(fetch(f"{upstream}/source.json"))
         entry = args.out / "modules" / name / versions[name]
@@ -153,7 +144,7 @@ def main():
         source["patches"]["framac.patch"] = integrity(ours)
 
         write_module(
-            args.out, name, versions[name], suffixed(sources[name], versions),
+            args.out, name, versions[name], sources[name],
             source, "https://github.com/likle/cwalk",
         )
 

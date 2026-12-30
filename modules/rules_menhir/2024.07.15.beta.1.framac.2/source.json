@@ -1,0 +1,5 @@
+{
+    "type": "git_repository",
+    "remote": "https://github.com/jeandudey/rules_menhir.git",
+    "commit": "6dba7a147ec27afc9675589280d204d00d513a63"
+}
