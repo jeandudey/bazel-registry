@@ -1,0 +1,5 @@
+{
+    "type": "git_repository",
+    "remote": "https://github.com/jeandudey/findlibc.git",
+    "commit": "5dbb0e6fc6f1b96b6426bf93071d1f29c812c107"
+}

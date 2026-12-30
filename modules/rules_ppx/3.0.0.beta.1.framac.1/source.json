@@ -1,0 +1,5 @@
+{
+    "type": "git_repository",
+    "remote": "https://github.com/jeandudey/rules_ppx.git",
+    "commit": "72d63792acf1e7ad602b6b51d857604c6cc876f6"
+}

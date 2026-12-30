@@ -1,0 +1,5 @@
+{
+    "type": "git_repository",
+    "remote": "https://github.com/jeandudey/rules_ocaml.git",
+    "commit": "a70804cf37df507e6bf95b7f5d6e190ccd645544"
+}

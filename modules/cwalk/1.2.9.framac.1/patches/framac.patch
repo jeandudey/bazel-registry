@@ -1,0 +1,31 @@
+diff --git MODULE.bazel MODULE.bazel
+index 97da51a..bda664f 100644
+--- MODULE.bazel
++++ MODULE.bazel
+@@ -5,3 +5,4 @@ module(
+ )
+ 
+ bazel_dep(name = "platforms", version = "0.0.10")
++bazel_dep(name = "rules_cc", version = "0.1.1")
+diff --git include/BUILD.bazel include/BUILD.bazel
+index 8487d84..9d84e35 100644
+--- include/BUILD.bazel
++++ include/BUILD.bazel
+@@ -1,5 +1,7 @@
+ exports_files(["cwalk.h"])
+ 
++load("@rules_cc//cc:cc_library.bzl", "cc_library")
++
+ cc_library(
+     name = "hdr",
+     hdrs = ["cwalk.h"],
+diff --git src/BUILD.bazel src/BUILD.bazel
+index 639301a..414c28a 100644
+--- src/BUILD.bazel
++++ src/BUILD.bazel
+@@ -1,3 +1,5 @@
++load("@rules_cc//cc:cc_library.bzl", "cc_library")
++
+ cc_library(
+     name  = "cwalk",
+     linkstatic = True,

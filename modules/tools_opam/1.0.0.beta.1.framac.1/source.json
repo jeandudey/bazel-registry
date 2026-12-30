@@ -1,0 +1,5 @@
+{
+    "type": "git_repository",
+    "remote": "https://github.com/jeandudey/tools_opam.git",
+    "commit": "95896fa2927036a78b4463e13004dd6efa87d50c"
+}
